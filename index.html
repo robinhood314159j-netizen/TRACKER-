@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TuitionFlow — Daily Topics & Homework Tracker</title>
+
+  <!-- PWA Meta & Manifest -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TuitionFlow" />
+
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px;
+      background: var(--primary); color: white;
+      border-radius: 10px; display: grid; place-items: center;
+      font-weight: 700; font-size: 18px;
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; }
+    .brand p { font-size: 0.78rem; color: var(--text-muted); }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button, .btn {
+      font-family: inherit; font-size: 0.875rem; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: var(--surface-alt); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-install { background: #059669; color: #fff; border-color: #059669; }
+    .btn-install:hover { background: #047857; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+    .btn-danger { color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: var(--danger-bg); }
+
+    .container {
+      max-width: 1240px; margin: 0 auto; padding: 20px;
+      display: grid; grid-template-columns: 290px 1fr; gap: 20px;
+    }
+    @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; }
+
+    .student-list { display: flex; flex-direction: column; gap: 8px; max-height: 58vh; overflow-y: auto; }
+    .student-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      cursor: pointer; transition: all 0.15s ease; background: var(--surface);
+    }
+    .student-item:hover { border-color: #cbd5e1; background: var(--surface-alt); }
+    .student-item.active { border-color: var(--primary); background: var(--primary-soft); }
+    .student-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%; color: white;
+      font-weight: 700; font-size: 0.85rem; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .student-name {
+      font-weight: 600; font-size: 0.9rem; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .student-meta { font-size: 0.75rem; color: var(--text-muted); }
+
+    .badge { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .badge-pending { background: var(--warning-bg); color: var(--warning); }
+
+    .main-col { display: flex; flex-direction: column; gap: 18px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 640px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow);
+    }
+    .stat-label {
+      font-size: 0.75rem; color: var(--text-muted); font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .stat-value { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .full-width { grid-column: 1 / -1; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+
+    input[type="text"], input[type="date"], input[type="tel"], select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: inherit; font-size: 0.88rem; color: var(--text); background: var(--surface);
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #c7d2fe; border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 66px; }
+
+    .student-pills {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 8px;
+      border: 1px solid var(--border); border-radius: 8px;
+      background: var(--surface-alt); min-height: 44px;
+    }
+    .pill-checkbox {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+      font-size: 0.8rem; font-weight: 600; cursor: pointer; user-select: none;
+    }
+    .pill-checkbox.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    .pill-checkbox input { display: none; }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .filters > * { flex: 1 1 150px; }
+    .filters .btn-clear { flex: 0 0 auto; }
+
+    .logs-list { display: flex; flex-direction: column; gap: 12px; }
+    .log-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+      background: var(--surface); transition: border-color 0.15s;
+    }
+    .log-card:hover { border-color: #cbd5e1; }
+    .log-top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9;
+    }
+    .log-student-tag { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.95rem; }
+    .subject-chip {
+      font-size: 0.74rem; font-weight: 700; background: var(--primary-soft);
+      color: var(--primary); padding: 2px 8px; border-radius: 6px;
+    }
+    .log-date { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+    .log-body { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .log-body { grid-template-columns: 1fr; } }
+    .log-section-title {
+      font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--text-muted); font-weight: 700; margin-bottom: 3px;
+    }
+    .log-text { font-size: 0.9rem; white-space: pre-wrap; }
+    .log-notes {
+      font-size: 0.82rem; color: var(--text-muted); background: var(--surface-alt);
+      padding: 7px 10px; border-radius: 6px; margin-bottom: 10px;
+    }
+    .log-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .status-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .status-btn {
+      font-size: 0.75rem; padding: 4px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--text-muted);
+    }
+    .status-btn.active-Pending { background: var(--warning-bg); color: var(--warning); border-color: #fcd34d; }
+    .status-btn.active-Completed { background: var(--success-bg); color: var(--success); border-color: #86efac; }
+    .status-btn.active-Partial { background: #e0f2fe; color: #0284c7; border-color: #7dd3fc; }
+    .status-btn.active-NoHW { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .log-actions { display: flex; gap: 6px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius); max-width: 460px;
+      width: 100%; padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--text-muted); }
+    .empty-state p { margin-bottom: 12px; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: white;
+      padding: 10px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 500;
+      opacity: 0; transform: translateY(10px); transition: all 0.2s ease;
+      pointer-events: none; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">TF</div>
+    <div>
+      <h1>TuitionFlow</h1>
+      <p>Daily Topics &amp; Homework Tracker</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button id="installAppBtn" class="btn-install" style="display:none;" onclick="installPWA()">⬇ Install App</button>
+    <button onclick="loadSampleData()">Load Sample Data</button>
+    <button onclick="exportCSV()">Export CSV</button>
+    <button onclick="exportJSON()">Backup JSON</button>
+    <button onclick="document.getElementById('importFile').click()">Restore JSON</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+    <button class="btn-primary" onclick="openStudentModal()">+ Add Student</button>
+  </div>
+</header>
+
+<div class="container">
+  <aside>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Students</span>
+        <button class="btn-sm" onclick="selectStudentFilter('ALL')">View All</button>
+      </div>
+      <div id="studentList" class="student-list"></div>
+    </div>
+  </aside>
+
+  <main class="main-col">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Students</div>
+        <div class="stat-value" id="statStudents">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Today's Classes</div>
+        <div class="stat-value" id="statToday">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending HW</div>
+        <div class="stat-value" style="color: var(--warning)" id="statPending">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completed HW</div>
+        <div class="stat-value" style="color: var(--success)" id="statCompleted">0</div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title" id="formTitle">Log Today's Topic &amp; Homework</span>
+        <button class="btn-sm" id="cancelEditBtn" style="display:none" onclick="resetLogForm()">Cancel Edit</button>
+      </div>
+      <form id="logForm" onsubmit="handleLogSubmit(event)">
+        <input type="hidden" id="editingLogId" />
+        <div class="form-grid">
+          <div class="full-width">
+            <label>Select Student(s) *</label>
+            <div id="studentPills" class="student-pills"></div>
+          </div>
+          <div>
+            <label for="logDate">Date *</label>
+            <input type="date" id="logDate" required />
+          </div>
+          <div>
+            <label for="logSubject">Subject *</label>
+            <input type="text" id="logSubject" placeholder="e.g., Mathematics, Science, English" required />
+          </div>
+          <div>
+            <label for="logTopic">Topic(s) Covered *</label>
+            <textarea id="logTopic" placeholder="e.g., Quadratic Equations — Exercise 4.2 (Q1 to Q5)" required></textarea>
+          </div>
+          <div>
+            <label for="logHomework">Homework Assigned</label>
+            <textarea id="logHomework" placeholder="e.g., Complete Q6 to Q10, revise formulas"></textarea>
+          </div>
+          <div>
+            <label for="logStatus">Initial Homework Status</label>
+            <select id="logStatus">
+              <option value="Pending">Pending (To be checked)</option>
+              <option value="Completed">Completed</option>
+              <option value="Partial">Partial</option>
+              <option value="NoHW">No Homework Given</option>
+            </select>
+          </div>
+          <div>
+            <label for="logNotes">Remarks / Test Score (Optional)</label>
+            <input type="text" id="logNotes" placeholder="e.g., Needs more practice in word problems" />
+          </div>
+          <div class="full-width" style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+            <button type="submit" class="btn-primary" id="submitLogBtn">Save Daily Log</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-header" style="flex-wrap:wrap; gap:10px;">
+        <span class="card-title" id="logsHeading">Daily Records</span>
+        <button class="btn-sm" onclick="copyFilteredSummary()">Copy Summary for WhatsApp</button>
+      </div>
+      <div class="filters" style="margin-bottom: 16px;">
+        <input type="text" id="searchInput" placeholder="Search topic, homework, student..." oninput="renderLogs()" />
+        <select id="filterStudent" onchange="onFilterStudentChange()">
+          <option value="ALL">All Students</option>
+        </select>
+        <input type="date" id="filterDate" onchange="renderLogs()" title="Filter by Date" />
+        <select id="filterStatus" onchange="renderLogs()">
+          <option value="ALL">All HW Statuses</option>
+          <option value="Pending">Pending Only</option>
+          <option value="Partial">Partial Only</option>
+          <option value="Completed">Completed Only</option>
+          <option value="NoHW">No HW Given</option>
+        </select>
+        <button class="btn-sm btn-clear" onclick="clearFilters()">Reset</button>
+      </div>
+      <div id="logsList" class="logs-list"></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="studentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="card-title" id="studentModalTitle">Add New Student</h2>
+      <button class="btn-sm" onclick="closeStudentModal()">✕</button>
+    </div>
+    <form onsubmit="handleStudentSubmit(event)">
+      <input type="hidden" id="editingStudentId" />
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label for="studentName">Student Name *</label>
+          <input type="text" id="studentName" placeholder="e.g., Aarav Sharma" required />
+        </div>
+        <div>
+          <label for="studentGrade">Class / Grade *</label>
+          <input type="text" id="studentGrade" placeholder="e.g., Class 9 CBSE" required />
+        </div>
+        <div>
+          <label for="studentSubjects">Default Subjects</label>
+          <input type="text" id="studentSubjects" placeholder="e.g., Math, Science" />
+        </div>
+        <div>
+          <label for="studentPhone">Parent Phone (Optional)</label>
+          <input type="tel" id="studentPhone" placeholder="e.g., 9876543210" />
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+          <button type="button" class="btn-danger btn-sm" id="deleteStudentBtn" style="display:none" onclick="deleteCurrentStudent()">Delete Student</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" onclick="closeStudentModal()">Cancel</button>
+            <button type="submit" class="btn-primary">Save Student</button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'tuitionflow_data_v1';
+  const AVATAR_COLORS = ['#4f46e5', '#0284c7', '#059669', '#d97706', '#dc2626', '#7c3aed', '#db2777', '#0d9488'];
+
+  let state = { students: [], logs: [] };
+  let activeSidebarStudent = 'ALL';
+  let deferredInstallPrompt = null;
+
+  // --- PWA Install & Service Worker ---
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registration skipped:', err));
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    document.getElementById('installAppBtn').style.display = 'inline-flex';
+  });
+
+  async function installPWA() {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === 'accepted') {
+      showToast('TuitionFlow installed!');
+    }
+    deferredInstallPrompt = null;
+    document.getElementById('installAppBtn').style.display = 'none';
+  }
+
+  // --- Helpers ---
+  function getTodayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatDisplayDate(iso) {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function escapeHtml(str = '') {
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  function getInitials(name = '') {
+    return name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || '?';
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+
+  // --- Persistence ---
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.students) && Array.isArray(parsed.logs)) state = parsed;
+      }
+    } catch (e) { console.error('Failed to load state', e); }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function init() {
+    loadState();
+    document.getElementById('logDate').value = getTodayISO();
+    renderAll();
+  }
+
+  function renderAll() {
+    renderStats();
+    renderStudentsSidebar();
+    renderStudentPills();
+    renderStudentFilterDropdown();
+    renderLogs();
+  }
+
+  function renderStats() {
+    const today = getTodayISO();
+    document.getElementById('statStudents').textContent = state.students.length;
+    document.getElementById('statToday').textContent = state.logs.filter(l => l.date === today).length;
+    document.getElementById('statPending').textContent = state.logs.filter(l => l.status === 'Pending' || l.status === 'Partial').length;
+    document.getElementById('statCompleted').textContent = state.logs.filter(l => l.status === 'Completed').length;
+  }
+
+  function renderStudentsSidebar() {
+    const container = document.getElementById('studentList');
+    if (state.students.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding:20px 8px;">
+          <p style="font-size:0.85rem;">No students added yet.</p>
+          <button class="btn-primary btn-sm" onclick="openStudentModal()">+ Add First Student</button>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = state.students.map((st, idx) => {
+      const pendingCount = state.logs.filter(l => l.studentId === st.id && (l.status === 'Pending' || l.status === 'Partial')).length;
+      const color = st.color || AVATAR_COLORS[idx % AVATAR_COLORS.length];
+      const isActive = activeSidebarStudent === st.id;
+      return `
+        <div class="student-item ${isActive ? 'active' : ''}" onclick="selectStudentFilter('${st.id}')">
+          <div class="student-info">
+            <div class="avatar" style="background:${color}">${escapeHtml(getInitials(st.name))}</div>
+            <div style="min-width:0;">
+              <div class="student-name">${escapeHtml(st.name)}</div>
+              <div class="student-meta">${escapeHtml(st.grade)}${st.subjects ? ' • ' + escapeHtml(st.subjects) : ''}</div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            ${pendingCount > 0 ? `<span class="badge badge-pending">${pendingCount} HW</span>` : ''}
+            <button class="btn-sm" title="Edit student" onclick="event.stopPropagation(); openStudentModal('${st.id}')">✎</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function selectStudentFilter(studentId) {
+    activeSidebarStudent = studentId;
+    document.getElementById('filterStudent').value = studentId;
+    renderStudentsSidebar();
+    renderLogs();
+    if (!document.getElementById('editingLogId').value && studentId !== 'ALL') {
+      document.querySelectorAll('#studentPills input[type="checkbox"]').forEach(cb => {
+        cb.checked = cb.value === studentId;
+        cb.parentElement.classList.toggle('selected', cb.checked);
+      });
+      const st = state.students.find(s => s.id === studentId);
+      if (st && st.subjects && !document.getElementById('logSubject').value) {
+        document.getElementById('logSubject').value = st.subjects.split(',')[0].trim();
+      }
+    }
+  }
+
+  function onFilterStudentChange() {
+    activeSidebarStudent = document.getElementById('filterStudent').value;
+    renderStudentsSidebar();
+    renderLogs();
+  }
+
+  function renderStudentPills(selectedIds = []) {
+    const container = document.getElementById('studentPills');
+    if (state.students.length === 0) {
+      container.innerHTML = `<span style="font-size:0.82rem; color:var(--text-muted)">Add a student first using "+ Add Student".</span>`;
+      return;
+    }
+    container.innerHTML = state.students.map(st => {
+      const checked = selectedIds.includes(st.id);
+      return `
+        <label class="pill-checkbox ${checked ? 'selected' : ''}">
+          <input type="checkbox" value="${st.id}" ${checked ? 'checked' : ''} onchange="togglePill(this)" />
+          ${escapeHtml(st.name)} <span style="opacity:0.75; font-weight:400;">(${escapeHtml(st.grade)})</span>
+        </label>`;
+    }).join('');
+  }
+
+  function togglePill(checkbox) {
+    checkbox.parentElement.classList.toggle('selected', checkbox.checked);
+  }
+
+  function renderStudentFilterDropdown() {
+    const select = document.getElementById('filterStudent');
+    const current = select.value || 'ALL';
+    select.innerHTML = `<option value="ALL">All Students</option>` +
+      state.students.map(st => `<option value="${st.id}">${escapeHtml(st.name)} (${escapeHtml(st.grade)})</option>`).join('');
+    select.value = state.students.some(s => s.id === current) ? current : 'ALL';
+  }
+
+  function openStudentModal(studentId = null) {
+    const modal = document.getElementById('studentModal');
+    const deleteBtn = document.getElementById('deleteStudentBtn');
+    if (studentId) {
+      const st = state.students.find(s => s.id === studentId);
+      if (!st) return;
+      document.getElementById('studentModalTitle').textContent = 'Edit Student';
+      document.getElementById('editingStudentId').value = st.id;
+      document.getElementById('studentName').value = st.name;
+      document.getElementById('studentGrade').value = st.grade;
+      document.getElementById('studentSubjects').value = st.subjects || '';
+      document.getElementById('studentPhone').value = st.phone || '';
+      deleteBtn.style.display = 'inline-flex';
+    } else {
+      document.getElementById('studentModalTitle').textContent = 'Add New Student';
+      document.getElementById('editingStudentId').value = '';
+      document.getElementById('studentName').value = '';
+      document.getElementById('studentGrade').value = '';
+      document.getElementById('studentSubjects').value = '';
+      document.getElementById('studentPhone').value = '';
+      deleteBtn.style.display = 'none';
+    }
+    modal.classList.add('open');
+  }
+
+  function closeStudentModal() {
+    document.getElementById('studentModal').classList.remove('open');
+  }
+
+  function handleStudentSubmit(e) {
+    e.preventDefault();
+    const id = document.getElementById('editingStudentId').value;
+    const name = document.getElementById('studentName').value.trim();
+    const grade = document.getElementById('studentGrade').value.trim();
+    const subjects = document.getElementById('studentSubjects').value.trim();
+    const phone = document.getElementById('studentPhone').value.trim();
+    if (!name || !grade) return;
+
+    if (id) {
+      const idx = state.students.findIndex(s => s.id === id);
+      if (idx !== -1) state.students[idx] = { ...state.students[idx], name, grade, subjects, phone };
+      showToast('Student updated');
+    } else {
+      const color = AVATAR_COLORS[state.students.length % AVATAR_COLORS.length];
+      state.students.push({ id: uid(), name, grade, subjects, phone, color });
+      showToast('Student added');
+    }
+    saveState();
+    closeStudentModal();
+    renderAll();
+  }
+
+  function deleteCurrentStudent() {
+    const id = document.getElementById('editingStudentId').value;
+    if (!id) return;
+    const st = state.students.find(s => s.id === id);
+    if (!confirm(`Delete "${st?.name}" and all their logs?`)) return;
+    state.students = state.students.filter(s => s.id !== id);
+    state.logs = state.logs.filter(l => l.studentId !== id);
+    if (activeSidebarStudent === id) activeSidebarStudent = 'ALL';
+    saveState();
+    closeStudentModal();
+    renderAll();
+    showToast('Student deleted');
+  }
+
+  function handleLogSubmit(e) {
+    e.preventDefault();
+    const editingId = document.getElementById('editingLogId').value;
+    const selectedStudents = Array.from(document.querySelectorAll('#studentPills input:checked')).map(cb => cb.value);
+    if (selectedStudents.length === 0) { alert('Please select at least one student.'); return; }
+
+    const date = document.getElementById('logDate').value;
+    const subject = document.getElementById('logSubject').value.trim();
+    const topic = document.getElementById('logTopic').value.trim();
+    const homework = document.getElementById('logHomework').value.trim();
+    const status = homework ? document.getElementById('logStatus').value : 'NoHW';
+    const notes = document.getElementById('logNotes').value.trim();
+
+    if (editingId) {
+      const idx = state.logs.findIndex(l => l.id === editingId);
+      if (idx !== -1) {
+        state.logs[idx] = {
+          ...state.logs[idx],
+          studentId: selectedStudents[0],
+          date, subject, topic, homework,
+          status: document.getElementById('logStatus').value,
+          notes
+        };
+      }
+      showToast('Record updated');
+    } else {
+      selectedStudents.forEach(studentId => {
+        state.logs.push({ id: uid(), studentId, date, subject, topic, homework, status, notes, createdAt: Date.now() });
+      });
+      showToast(`Saved log for ${selectedStudents.length} student${selectedStudents.length > 1 ? 's' : ''}`);
+    }
+    saveState();
+    resetLogForm();
+    renderAll();
+  }
+
+  function resetLogForm() {
+    document.getElementById('editingLogId').value = '';
+    document.getElementById('formTitle').textContent = "Log Today's Topic & Homework";
+    document.getElementById('submitLogBtn').textContent = 'Save Daily Log';
+    document.getElementById('cancelEditBtn').style.display = 'none';
+    document.getElementById('logDate').value = getTodayISO();
+    document.getElementById('logSubject').value = '';
+    document.getElementById('logTopic').value = '';
+    document.getElementById('logHomework').value = '';
+    document.getElementById('logStatus').value = 'Pending';
+    document.getElementById('logNotes').value = '';
+    renderStudentPills(activeSidebarStudent !== 'ALL' ? [activeSidebarStudent] : []);
+  }
+
+  function editLog(id) {
+    const log = state.logs.find(l => l.id === id);
+    if (!log) return;
+    document.getElementById('editingLogId').value = log.id;
+    document.getElementById('formTitle').textContent = 'Edit Log Entry';
+    document.getElementById('submitLogBtn').textContent = 'Update Record';
+    document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+    renderStudentPills([log.studentId]);
+    document.getElementById('logDate').value = log.date;
+    document.getElementById('logSubject').value = log.subject;
+    document.getElementById('logTopic').value = log.topic;
+    document.getElementById('logHomework').value = log.homework;
+    document.getElementById('logStatus').value = log.status;
+    document.getElementById('logNotes').value = log.notes || '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function deleteLog(id) {
+    if (!confirm('Delete this daily entry?')) return;
+    state.logs = state.logs.filter(l => l.id !== id);
+    saveState();
+    renderAll();
+    showToast('Entry deleted');
+  }
+
+  function updateLogStatus(id, newStatus) {
+    const log = state.logs.find(l => l.id === id);
+    if (!log) return;
+    log.status = newStatus;
+    saveState();
+    renderAll();
+    showToast(`Marked as ${newStatus === 'NoHW' ? 'No HW' : newStatus}`);
+  }
+
+  function getFilteredLogs() {
+    const search = document.getElementById('searchInput').value.trim().toLowerCase();
+    const studentFilter = document.getElementById('filterStudent').value;
+    const dateFilter = document.getElementById('filterDate').value;
+    const statusFilter = document.getElementById('filterStatus').value;
+
+    return state.logs.filter(log => {
+      if (studentFilter !== 'ALL' && log.studentId !== studentFilter) return false;
+      if (dateFilter && log.date !== dateFilter) return false;
+      if (statusFilter !== 'ALL' && log.status !== statusFilter) return false;
+      if (search) {
+        const st = state.students.find(s => s.id === log.studentId);
+        const hay = `${st?.name || ''} ${st?.grade || ''} ${log.subject} ${log.topic} ${log.homework} ${log.notes || ''}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    }).sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+  }
+
+  function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('filterStudent').value = 'ALL';
+    document.getElementById('filterDate').value = '';
+    document.getElementById('filterStatus').value = 'ALL';
+    activeSidebarStudent = 'ALL';
+    renderStudentsSidebar();
+    renderLogs();
+  }
+
+  function renderLogs() {
+    const container = document.getElementById('logsList');
+    const filtered = getFilteredLogs();
+    const selectedStudent = state.students.find(s => s.id === document.getElementById('filterStudent').value);
+    document.getElementById('logsHeading').textContent = selectedStudent
+      ? `Records — ${selectedStudent.name} (${filtered.length})`
+      : `Daily Records (${filtered.length})`;
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <p>No matching topic or homework logs found.</p>
+          ${state.logs.length === 0 ? `<button class="btn-sm" onclick="loadSampleData()">Try with Sample Data</button>` : ''}
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(log => {
+      const st = state.students.find(s => s.id === log.studentId) || { name: 'Unknown Student', grade: '' };
+      const stIndex = state.students.findIndex(s => s.id === log.studentId);
+      const color = st.color || AVATAR_COLORS[Math.max(0, stIndex) % AVATAR_COLORS.length];
+      return `
+        <div class="log-card">
+          <div class="log-top">
+            <div class="log-student-tag">
+              <div class="avatar" style="width:28px; height:28px; font-size:0.75rem; background:${color}">${escapeHtml(getInitials(st.name))}</div>
+              <span>${escapeHtml(st.name)}</span>
+              <span class="subject-chip">${escapeHtml(log.subject)}</span>
+            </div>
+            <div class="log-date">${formatDisplayDate(log.date)}</div>
+          </div>
+          <div class="log-body">
+            <div>
+              <div class="log-section-title">Topic Covered</div>
+              <div class="log-text">${escapeHtml(log.topic)}</div>
+            </div>
+            <div>
+              <div class="log-section-title">Homework Assigned</div>
+              <div class="log-text">${log.homework ? escapeHtml(log.homework) : '<span style="color:var(--text-muted)">No homework assigned</span>'}</div>
+            </div>
+          </div>
+          ${log.notes ? `<div class="log-notes"><strong>Note:</strong> ${escapeHtml(log.notes)}</div>` : ''}
+          <div class="log-footer">
+            <div class="status-group">
+              <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">HW Status:</span>
+              ${['Pending', 'Partial', 'Completed', 'NoHW'].map(status => `
+                <button class="status-btn ${log.status === status ? 'active-' + status : ''}" onclick="updateLogStatus('${log.id}', '${status}')">
+                  ${status === 'NoHW' ? 'No HW' : status}
+                </button>`).join('')}
+            </div>
+            <div class="log-actions">
+              <button class="btn-sm" onclick="copySingleWhatsApp('${log.id}')">WhatsApp</button>
+              <button class="btn-sm" onclick="editLog('${log.id}')">Edit</button>
+              <button class="btn-sm btn-danger" onclick="deleteLog('${log.id}')">Delete</button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function copySingleWhatsApp(id) {
+    const log = state.logs.find(l => l.id === id);
+    if (!log) return;
+    const st = state.students.find(s => s.id === log.studentId);
+    const statusLabel = log.status === 'NoHW' ? 'No Homework' : log.status;
+    const text = `*Tuition Update — ${st?.name || 'Student'}*\nDate: ${formatDisplayDate(log.date)}\nSubject: ${log.subject}\nTopic Covered: ${log.topic}\nHomework: ${log.homework || 'None'}\nHW Status: ${statusLabel}${log.notes ? `\nNote: ${log.notes}` : ''}`;
+    navigator.clipboard.writeText(text).then(() => showToast('Copied formatted update for WhatsApp!'));
+  }
+
+  function copyFilteredSummary() {
+    const logs = getFilteredLogs();
+    if (logs.length === 0) { showToast('No records to copy'); return; }
+    const lines = logs.slice(0, 25).map(log => {
+      const st = state.students.find(s => s.id === log.studentId);
+      const statusLabel = log.status === 'NoHW' ? 'No HW' : log.status;
+      return `• [${formatDisplayDate(log.date)}] *${st?.name || 'Student'}* (${log.subject})\n  Topic: ${log.topic}\n  HW: ${log.homework || 'None'} (${statusLabel})`;
+    });
+    navigator.clipboard.writeText(`*Tuition Daily Summary (${logs.length} record${logs.length > 1 ? 's' : ''})*\n\n` + lines.join('\n\n'))
+      .then(() => showToast('Summary copied to clipboard!'));
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `tuitionflow-backup-${getTodayISO()}.json`; a.click();
+    URL.revokeObjectURL(url);
+    showToast('Backup JSON downloaded');
+  }
+
+  function importJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!Array.isArray(parsed.students) || !Array.isArray(parsed.logs)) throw new Error('Invalid backup format');
+        if (confirm(`Restore ${parsed.students.length} students and ${parsed.logs.length} logs?`)) {
+          state = parsed; saveState(); renderAll(); showToast('Backup restored!');
+        }
+      } catch (err) { alert('Could not restore file: ' + err.message); }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  function exportCSV() {
+    if (state.logs.length === 0) { showToast('No logs to export'); return; }
+    const csvCell = val => `"${String(val || '').replace(/"/g, '""')}"`;
+    const headers = ['Date', 'Student', 'Class', 'Subject', 'Topic Covered', 'Homework Assigned', 'HW Status', 'Notes'];
+    const rows = state.logs.map(l => {
+      const st = state.students.find(s => s.id === l.studentId) || {};
+      return [l.date, st.name || '', st.grade || '', l.subject, l.topic, l.homework, l.status, l.notes].map(csvCell).join(',');
+    });
+    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `tuition-records-${getTodayISO()}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    showToast('CSV exported');
+  }
+
+  function loadSampleData() {
+    if ((state.students.length > 0 || state.logs.length > 0) && !confirm('Replace existing students and logs with sample data?')) return;
+    const today = getTodayISO();
+    const yDate = new Date(); yDate.setDate(yDate.getDate() - 1);
+    const yesterday = `${yDate.getFullYear()}-${String(yDate.getMonth() + 1).padStart(2, '0')}-${String(yDate.getDate()).padStart(2, '0')}`;
+    const s1 = { id: 'st1', name: 'Aarav Verma', grade: 'Class 10 CBSE', subjects: 'Maths, Physics', phone: '9876543210', color: '#4f46e5' };
+    const s2 = { id: 'st2', name: 'Ananya Nair', grade: 'Class 10 CBSE', subjects: 'Maths, Chemistry', phone: '9811223344', color: '#059669' };
+    const s3 = { id: 'st3', name: 'Rohan Mehta', grade: 'Class 8 ICSE', subjects: 'Mathematics', phone: '9900112233', color: '#d97706' };
+    state = {
+      students: [s1, s2, s3],
+      logs: [
+        { id: 'log1', studentId: s1.id, date: today, subject: 'Mathematics', topic: 'Quadratic Equations — Discriminant & Nature of Roots', homework: 'Solve Ex 4.4 Q1 to Q5 in notebook', status: 'Pending', notes: 'Good grasp of formula, needs speed practice', createdAt: Date.now() },
+        { id: 'log2', studentId: s2.id, date: today, subject: 'Mathematics', topic: 'Quadratic Equations — Discriminant & Nature of Roots', homework: 'Solve Ex 4.4 Q1 to Q5 in notebook', status: 'Pending', notes: '', createdAt: Date.now() - 1000 },
+        { id: 'log3', studentId: s3.id, date: yesterday, subject: 'Mathematics', topic: 'Linear Equations in One Variable — Word Problems', homework: 'Complete Worksheet #3 (Age & Number problems)', status: 'Completed', notes: 'Scored 9/10 in quick quiz', createdAt: Date.now() - 2000 }
+      ]
+    };
+    saveState(); renderAll(); showToast('Sample data loaded!');
+  }
+
+  init();
+</script>
+</body>
+</html>
